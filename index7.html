@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Route Optimization System</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#050a0f; --panel:#080f17; --panel2:#060d14; --border:#0d2233;
+  --cyan:#00e5ff; --green:#00ff88; --orange:#ff6b2b;
+  --yellow:#ffd600; --red:#ff3355; --purple:#b060ff; --text:#c8dde8; --dim:#3a5568;
+  --glow-c:0 0 12px #00e5ff88,0 0 30px #00e5ff33;
+  --glow-g:0 0 12px #00ff8888,0 0 30px #00ff8833;
+  --glow-o:0 0 12px #ff6b2b88,0 0 30px #ff6b2b33;
+  --glow-p:0 0 12px #b060ff88,0 0 30px #b060ff33;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh;overflow:hidden;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,229,255,0.012) 2px,rgba(0,229,255,0.012) 4px);pointer-events:none;z-index:1000;}
+
+/* ── HEADER ── */
+header{border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;gap:16px;background:linear-gradient(90deg,#050d15,#060f1a);position:relative;flex-shrink:0;}
+header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);}
+.logo-icon{width:38px;height:38px;border:2px solid var(--cyan);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:15px;font-weight:900;color:var(--cyan);box-shadow:var(--glow-c);background:rgba(0,229,255,0.05);flex-shrink:0;}
+.header-text h1{font-family:'Orbitron',monospace;font-size:1.05rem;font-weight:700;color:var(--cyan);letter-spacing:3px;text-shadow:var(--glow-c);}
+.header-text p{font-size:0.68rem;color:var(--dim);letter-spacing:2px;text-transform:uppercase;}
+.header-badges{margin-left:auto;display:flex;gap:8px;align-items:center;}
+.badge{padding:3px 10px;border-radius:3px;font-family:'Share Tech Mono',monospace;font-size:0.6rem;letter-spacing:1px;border:1px solid;}
+.badge-d{border-color:var(--cyan);color:var(--cyan);background:rgba(0,229,255,0.07);}
+.badge-b{border-color:var(--orange);color:var(--orange);background:rgba(255,107,43,0.07);}
+.badge-e{border-color:var(--purple);color:var(--purple);background:rgba(176,96,255,0.07);}
+
+/* ── MODE TAB BAR ── */
+.mode-bar{display:flex;border-bottom:1px solid var(--border);background:#040a10;flex-shrink:0;}
+.mode-tab{flex:1;padding:10px;text-align:center;font-family:'Share Tech Mono',monospace;font-size:0.68rem;letter-spacing:2px;color:var(--dim);cursor:pointer;border-right:1px solid var(--border);transition:all 0.2s;text-transform:uppercase;}
+.mode-tab:last-child{border-right:none;}
+.mode-tab:hover{color:var(--text);background:rgba(255,255,255,0.02);}
+.mode-tab.active-api{color:var(--cyan);background:rgba(0,229,255,0.05);border-bottom:2px solid var(--cyan);}
+.mode-tab.active-editor{color:var(--purple);background:rgba(176,96,255,0.05);border-bottom:2px solid var(--purple);}
+.mode-tab.active-matrix{color:var(--orange);background:rgba(255,107,43,0.05);border-bottom:2px solid var(--orange);}
+
+/* ── LAYOUT ── */
+.app-body{display:flex;height:calc(100vh - 107px);overflow:hidden;}
+.left-panel{width:300px;flex-shrink:0;border-right:1px solid var(--border);overflow-y:auto;background:var(--panel);}
+.center-panel{flex:1;position:relative;background:radial-gradient(ellipse at 40% 40%,#060f18,var(--bg));overflow:hidden;}
+.right-panel{width:320px;flex-shrink:0;border-left:1px solid var(--border);display:flex;flex-direction:column;background:var(--panel);}
+
+/* ── PANEL SECTIONS ── */
+.p-section{padding:14px 16px;border-bottom:1px solid var(--border);}
+.p-title{font-family:'Orbitron',monospace;font-size:0.58rem;letter-spacing:3px;color:var(--dim);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+.p-title::before{content:'';display:inline-block;width:5px;height:5px;background:var(--cyan);box-shadow:var(--glow-c);clip-path:polygon(50% 0%,100% 100%,0% 100%);}
+.p-title.purple::before{background:var(--purple);box-shadow:var(--glow-p);}
+.p-title.orange::before{background:var(--orange);box-shadow:var(--glow-o);}
+
+/* ── INPUTS ── */
+.ctrl-label{font-size:0.62rem;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin-bottom:5px;font-family:'Share Tech Mono',monospace;}
+.token-box{background:#030810;border:1px solid var(--orange);border-radius:4px;padding:10px;margin-bottom:12px;}
+.token-label{font-family:'Share Tech Mono',monospace;font-size:0.58rem;color:var(--orange);letter-spacing:2px;margin-bottom:5px;}
+input[type=text],textarea,select{width:100%;padding:8px 10px;background:#030810;border:1px solid var(--border);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:0.72rem;border-radius:3px;outline:none;transition:border-color 0.2s;}
+input[type=text]:focus,textarea:focus{border-color:var(--cyan);}
+.token-hint{font-size:0.6rem;color:var(--dim);margin-top:4px;font-family:'Share Tech Mono',monospace;}
+.token-hint a{color:var(--orange);text-decoration:none;}
+.search-wrapper{position:relative;width:100%;margin-bottom:10px;}
+.search-input{width:100%;padding:8px 12px;background:#030810;border:1px solid var(--border);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:0.9rem;font-weight:600;border-radius:4px;outline:none;transition:all 0.2s;}
+.search-input:focus,.search-input.sel-source{border-color:var(--cyan);}
+.search-input.sel-target{border-color:var(--orange);}
+.autocomplete-list{position:absolute;top:100%;left:0;right:0;background:#060d16;border:1px solid var(--cyan);border-top:none;border-radius:0 0 4px 4px;z-index:999;max-height:160px;overflow-y:auto;display:none;}
+.autocomplete-list.open{display:block;}
+.ac-item{padding:8px 12px;font-size:0.85rem;color:var(--text);cursor:pointer;border-bottom:1px solid var(--border);transition:background 0.15s;}
+.ac-item:hover{background:rgba(0,229,255,0.08);color:var(--cyan);}
+.ac-item .ac-name{font-weight:600;font-family:'Rajdhani',sans-serif;}
+.ac-item .ac-region{font-size:0.68rem;color:var(--dim);font-family:'Share Tech Mono',monospace;}
+.ac-loading{padding:8px 12px;font-family:'Share Tech Mono',monospace;font-size:0.68rem;color:var(--dim);}
+.city-pill{display:flex;align-items:center;gap:6px;margin-top:4px;padding:5px 8px;border-radius:4px;font-family:'Share Tech Mono',monospace;font-size:0.68rem;min-height:28px;}
+.pill-source{border:1px solid var(--cyan);color:var(--cyan);background:rgba(0,229,255,0.06);}
+.pill-target{border:1px solid var(--orange);color:var(--orange);background:rgba(255,107,43,0.06);}
+.pill-empty{border:1px dashed var(--dim);color:var(--dim);}
+.pill-clear{margin-left:auto;cursor:pointer;opacity:0.6;}
+.fetch-status{padding:7px 10px;border-radius:3px;font-family:'Share Tech Mono',monospace;font-size:0.64rem;background:rgba(0,229,255,0.03);border:1px solid var(--border);color:var(--dim);min-height:30px;display:flex;align-items:center;}
+.fetch-status.loading{color:var(--yellow);border-color:var(--yellow);animation:blink 1s infinite;}
+.fetch-status.success{color:var(--green);border-color:var(--green);}
+.fetch-status.error{color:var(--red);border-color:var(--red);}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.5}}
+
+/* ── ALGO SELECTOR ── */
+.algo-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;}
+.algo-btn{padding:8px 6px;border:1px solid var(--border);background:#030810;color:var(--dim);font-family:'Share Tech Mono',monospace;font-size:0.68rem;letter-spacing:1px;cursor:pointer;border-radius:4px;transition:all 0.2s;width:100%;text-align:center;}
+.algo-btn.active-d{border-color:var(--cyan);color:var(--cyan);background:rgba(0,229,255,0.07);}
+.algo-btn.active-b{border-color:var(--orange);color:var(--orange);background:rgba(255,107,43,0.07);}
+.algo-btn.active-both{border-color:var(--green);color:var(--green);background:rgba(0,255,136,0.07);}
+.algo-btn.span2{grid-column:span 2;}
+
+/* ── CONTROL BUTTONS ── */
+.btn-row{display:flex;gap:6px;margin-bottom:8px;}
+.run-btn{flex:1;background:linear-gradient(135deg,rgba(0,229,255,0.12),rgba(0,229,255,0.04));border:1px solid var(--cyan);color:var(--cyan);font-family:'Orbitron',monospace;font-size:0.65rem;letter-spacing:2px;padding:11px 8px;cursor:pointer;transition:all 0.3s;text-transform:uppercase;border-radius:4px;}
+.run-btn:hover{background:rgba(0,229,255,0.18);box-shadow:var(--glow-c);}
+.run-btn:disabled{opacity:0.35;cursor:not-allowed;}
+.step-btn{padding:11px 14px;border:1px solid var(--purple);color:var(--purple);background:rgba(176,96,255,0.06);font-family:'Orbitron',monospace;font-size:0.6rem;cursor:pointer;border-radius:4px;transition:all 0.2s;white-space:nowrap;}
+.step-btn:hover{background:rgba(176,96,255,0.14);box-shadow:var(--glow-p);}
+.step-btn:disabled{opacity:0.3;cursor:not-allowed;}
+.reset-btn{padding:8px;border:1px solid var(--border);color:var(--dim);background:transparent;font-family:'Share Tech Mono',monospace;font-size:0.6rem;cursor:pointer;border-radius:4px;transition:all 0.2s;width:100%;}
+.reset-btn:hover{border-color:var(--red);color:var(--red);}
+
+/* ── SPEED ── */
+.speed-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.speed-row label{font-size:0.6rem;color:var(--dim);font-family:'Share Tech Mono',monospace;white-space:nowrap;letter-spacing:1px;}
+input[type=range]{flex:1;accent-color:var(--cyan);height:3px;}
+.speed-val{font-family:'Orbitron',monospace;font-size:0.65rem;color:var(--cyan);width:26px;}
+
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.stat-card{background:#030810;border:1px solid var(--border);border-radius:4px;padding:8px 10px;}
+.s-label{font-size:0.55rem;letter-spacing:2px;color:var(--dim);text-transform:uppercase;font-family:'Share Tech Mono',monospace;margin-bottom:3px;}
+.s-value{font-family:'Orbitron',monospace;font-size:0.9rem;font-weight:700;}
+.s-cyan{color:var(--cyan);} .s-orange{color:var(--orange);}
+.s-green{color:var(--green);} .s-yellow{color:var(--yellow);}
+
+/* ── MAP SVG ── */
+.center-panel::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(0,229,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;}
+svg#graph{width:100%;height:100%;display:block;}
+.edge-line{stroke:#0d2233;stroke-width:2;transition:stroke 0.3s,stroke-width 0.3s;}
+.edge-line.visited{stroke:#1a4060;stroke-width:2.5;}
+.edge-line.path-d{stroke:var(--cyan);stroke-width:3.5;filter:drop-shadow(0 0 5px var(--cyan));}
+.edge-line.path-b{stroke:var(--orange);stroke-width:3.5;filter:drop-shadow(0 0 5px var(--orange));}
+.edge-weight{fill:#1e3a50;font-family:'Share Tech Mono',monospace;font-size:10px;}
+.edge-weight.path-d{fill:var(--cyan);}
+.edge-weight.path-b{fill:var(--orange);}
+.node-circle{fill:#080f17;stroke:#0d2233;stroke-width:2;cursor:pointer;transition:all 0.3s;}
+.node-circle:hover{stroke:var(--cyan);}
+.node-circle.source{fill:rgba(0,229,255,0.15);stroke:var(--cyan);stroke-width:3;filter:drop-shadow(0 0 10px var(--cyan));}
+.node-circle.target{fill:rgba(255,107,43,0.15);stroke:var(--orange);stroke-width:3;filter:drop-shadow(0 0 10px var(--orange));}
+.node-circle.visited{fill:rgba(0,255,136,0.07);stroke:#00884a;stroke-width:2;}
+.node-circle.in-queue{fill:rgba(176,96,255,0.15);stroke:var(--purple);stroke-width:2.5;filter:drop-shadow(0 0 8px var(--purple));}
+.node-circle.current{fill:rgba(255,214,0,0.2);stroke:var(--yellow);stroke-width:3;filter:drop-shadow(0 0 12px var(--yellow));}
+.node-circle.in-path-d{fill:rgba(0,229,255,0.2);stroke:var(--cyan);stroke-width:3;}
+.node-circle.in-path-b{fill:rgba(255,107,43,0.2);stroke:var(--orange);stroke-width:3;}
+.node-label{fill:var(--text);font-family:'Rajdhani',sans-serif;font-size:10px;font-weight:600;text-anchor:middle;pointer-events:none;}
+.node-state{fill:#5a8fa8;font-family:'Share Tech Mono',monospace;font-size:8px;text-anchor:middle;pointer-events:none;}
+.node-dist{fill:var(--dim);font-family:'Share Tech Mono',monospace;font-size:8px;text-anchor:middle;pointer-events:none;}
+.node-dist.updated{fill:var(--green);}
+.map-title-overlay{position:absolute;top:12px;left:50%;transform:translateX(-50%);font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:3px;color:rgba(0,229,255,0.35);text-transform:uppercase;pointer-events:none;white-space:nowrap;}
+.map-legend{position:absolute;bottom:12px;left:12px;background:rgba(5,10,15,0.88);border:1px solid var(--border);border-radius:5px;padding:10px 14px;display:flex;gap:16px;flex-wrap:wrap;}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:0.62rem;color:var(--dim);font-family:'Share Tech Mono',monospace;}
+.l-dot{width:8px;height:8px;border-radius:50%;border:2px solid;}
+.l-line{width:18px;height:2px;}
+
+/* ── EDITOR TOOLBAR ── */
+.editor-toolbar{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:6px;z-index:10;}
+.etool{padding:7px 12px;border-radius:4px;font-family:'Share Tech Mono',monospace;font-size:0.62rem;letter-spacing:1px;cursor:pointer;transition:all 0.2s;border:1px solid var(--border);background:rgba(5,10,15,0.9);color:var(--dim);}
+.etool.active{border-color:var(--purple);color:var(--purple);background:rgba(176,96,255,0.1);}
+.etool:hover{border-color:var(--text);color:var(--text);}
+.editor-hint{position:absolute;bottom:50px;left:50%;transform:translateX(-50%);font-family:'Share Tech Mono',monospace;font-size:0.65rem;color:rgba(176,96,255,0.6);pointer-events:none;white-space:nowrap;background:rgba(5,10,15,0.8);padding:6px 12px;border-radius:4px;border:1px solid rgba(176,96,255,0.2);}
+
+/* ── RIGHT PANEL: QUEUE VIZ ── */
+.right-panel .rp-top{flex:0 0 auto;border-bottom:1px solid var(--border);}
+.right-panel .rp-bottom{flex:1;overflow-y:auto;display:flex;flex-direction:column;}
+.queue-container{padding:12px 14px;}
+.queue-title{font-family:'Orbitron',monospace;font-size:0.58rem;letter-spacing:3px;color:var(--purple);margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.queue-title::before{content:'';display:inline-block;width:5px;height:5px;background:var(--purple);box-shadow:var(--glow-p);clip-path:polygon(50% 0%,100% 100%,0% 100%);}
+.queue-list{display:flex;flex-direction:column;gap:4px;max-height:180px;overflow-y:auto;}
+.queue-list::-webkit-scrollbar{width:3px;}
+.queue-list::-webkit-scrollbar-thumb{background:var(--border);}
+.queue-item{display:flex;align-items:center;justify-content:space-between;padding:5px 9px;border-radius:3px;font-family:'Share Tech Mono',monospace;font-size:0.65rem;border:1px solid;transition:all 0.3s;animation:qin 0.2s ease;}
+@keyframes qin{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:translateY(0);}}
+.qi-top{border-color:var(--yellow);color:var(--yellow);background:rgba(255,214,0,0.08);}
+.qi-normal{border-color:var(--border);color:var(--text);background:rgba(0,229,255,0.03);}
+.qi-name{font-weight:bold;}
+.qi-dist{color:var(--cyan);font-size:0.6rem;}
+.qi-rank{font-size:0.55rem;color:var(--dim);margin-left:4px;}
+.queue-empty{font-family:'Share Tech Mono',monospace;font-size:0.65rem;color:var(--dim);padding:8px;text-align:center;}
+
+/* ── STEP COUNTER ── */
+.step-counter{display:flex;align-items:center;gap:8px;padding:8px 14px;background:#030810;border-bottom:1px solid var(--border);}
+.sc-label{font-family:'Share Tech Mono',monospace;font-size:0.6rem;color:var(--dim);}
+.sc-val{font-family:'Orbitron',monospace;font-size:0.85rem;color:var(--purple);}
+.sc-ops{font-family:'Share Tech Mono',monospace;font-size:0.58rem;color:var(--dim);margin-left:auto;}
+
+/* ── LOG ── */
+.log-wrap{flex:1;overflow:hidden;display:flex;flex-direction:column;padding:10px 12px;}
+.log-title{font-family:'Orbitron',monospace;font-size:0.58rem;letter-spacing:3px;color:var(--dim);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.log-title::before{content:'';display:inline-block;width:5px;height:5px;background:var(--cyan);box-shadow:var(--glow-c);clip-path:polygon(50% 0%,100% 100%,0% 100%);}
+.log-container{flex:1;overflow-y:auto;background:#030710;border:1px solid var(--border);border-radius:4px;padding:8px;font-family:'Share Tech Mono',monospace;font-size:0.65rem;line-height:1.75;}
+.log-container::-webkit-scrollbar{width:3px;}
+.log-container::-webkit-scrollbar-thumb{background:var(--border);}
+.log-entry.step{color:#2a5070;} .log-entry.visit{color:var(--green);}
+.log-entry.update{color:var(--cyan);}
+.log-entry.path{color:var(--yellow);font-weight:bold;}
+.log-entry.error{color:var(--red);}
+.log-entry.info{color:var(--dim);}
+.log-entry.header{color:var(--orange);font-weight:bold;}
+.log-entry.done{color:var(--green);font-weight:bold;}
+.log-entry.queue-log{color:var(--purple);}
+.log-entry.current-log{color:var(--yellow);}
+
+/* ── PATH DISPLAY ── */
+.path-section{padding:10px 12px;border-top:1px solid var(--border);}
+.path-title{font-family:'Orbitron',monospace;font-size:0.55rem;letter-spacing:2px;color:var(--dim);margin-bottom:6px;}
+.path-box{background:#030810;border:1px solid var(--border);border-radius:4px;padding:8px;margin-bottom:6px;}
+.pd-label{font-family:'Share Tech Mono',monospace;font-size:0.55rem;color:var(--dim);letter-spacing:2px;margin-bottom:4px;}
+.path-nodes{display:flex;flex-wrap:wrap;align-items:center;gap:3px;}
+.path-node{padding:2px 5px;border-radius:3px;font-family:'Share Tech Mono',monospace;font-size:0.6rem;font-weight:bold;}
+.path-node.d{border:1px solid var(--cyan);color:var(--cyan);background:rgba(0,229,255,0.07);}
+.path-node.b{border:1px solid var(--orange);color:var(--orange);background:rgba(255,107,43,0.07);}
+.path-arrow{color:var(--dim);font-size:0.6rem;}
+
+/* ── MATRIX INPUT MODE ── */
+.matrix-area{font-family:'Share Tech Mono',monospace;font-size:0.7rem;height:120px;resize:vertical;border-color:var(--orange);}
+.matrix-area:focus{border-color:var(--orange);}
+.matrix-hint{font-size:0.58rem;color:var(--dim);margin-top:5px;font-family:'Share Tech Mono',monospace;line-height:1.6;}
+.matrix-example{background:#030810;border:1px solid var(--border);border-radius:3px;padding:8px;font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:var(--dim);margin-top:6px;line-height:1.7;}
+.parse-btn{width:100%;padding:9px;background:rgba(255,107,43,0.08);border:1px solid var(--orange);color:var(--orange);font-family:'Orbitron',monospace;font-size:0.62rem;letter-spacing:2px;cursor:pointer;border-radius:4px;margin-top:8px;transition:all 0.2s;}
+.parse-btn:hover{background:rgba(255,107,43,0.15);}
+
+/* ── COMPARE TABLE ── */
+.compare-wrap{padding:8px 12px;border-top:1px solid var(--border);}
+.compare-table{width:100%;border-collapse:collapse;font-family:'Share Tech Mono',monospace;font-size:0.62rem;}
+.compare-table th{padding:5px 8px;text-align:left;color:var(--dim);font-weight:normal;border-bottom:1px solid var(--border);background:#040b12;}
+.compare-table th:nth-child(2){color:var(--cyan);}
+.compare-table th:nth-child(3){color:var(--orange);}
+.compare-table td{padding:5px 8px;border-bottom:1px solid #0a1a28;color:var(--text);}
+.compare-table td:nth-child(2){color:var(--cyan);}
+.compare-table td:nth-child(3){color:var(--orange);}
+
+/* ── STATUS BAR ── */
+.status-bar{border-top:1px solid var(--border);padding:5px 20px;display:flex;gap:16px;align-items:center;font-family:'Share Tech Mono',monospace;font-size:0.6rem;color:var(--dim);background:#040a10;flex-shrink:0;position:relative;}
+.status-bar::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);}
+.status-dot{width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 5px var(--green);animation:pulse 2s infinite;flex-shrink:0;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+
+/* ── MODE PANELS ── */
+.input-mode{display:none;}
+.input-mode.active{display:block;}
+
+/* ── SCROLLBARS ── */
+.left-panel::-webkit-scrollbar,.rp-bottom::-webkit-scrollbar{width:3px;}
+.left-panel::-webkit-scrollbar-thumb,.rp-bottom::-webkit-scrollbar-thumb{background:var(--border);}
+
+/* ── EDITOR NODE DRAG ── */
+.editor-node-circle{cursor:grab;}
+.editor-node-circle:active{cursor:grabbing;}
+.edge-being-drawn{stroke:var(--purple);stroke-width:1.5;stroke-dasharray:5 4;pointer-events:none;}
+.edge-label-input{position:absolute;background:#060d16;border:1px solid var(--cyan);color:var(--cyan);font-family:'Share Tech Mono',monospace;font-size:0.7rem;padding:4px 7px;border-radius:3px;width:80px;outline:none;z-index:100;}
+
+/* tooltip */
+.tooltip{position:absolute;background:rgba(5,10,15,0.95);border:1px solid var(--purple);border-radius:4px;padding:5px 10px;font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:var(--purple);pointer-events:none;z-index:200;white-space:nowrap;display:none;}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo-icon">RO</div>
+  <div class="header-text">
+    <h1>ROUTE OPTIMIZATION SYSTEM</h1>
+    <p>Dijkstra · Bellman-Ford · Step-by-Step · Custom Graph Editor</p>
+  </div>
+  <div class="header-badges">
+    <span class="badge badge-d">DIJKSTRA</span>
+    <span class="badge badge-b">BELLMAN-FORD</span>
+    <span class="badge badge-e">STEP MODE</span>
+  </div>
+</header>
+
+<!-- MODE TAB BAR -->
+<div class="mode-bar">
+  <div class="mode-tab active-api" id="tab-api" onclick="switchMode('api')">🌐 MAPBOX API</div>
+  <div class="mode-tab" id="tab-editor" onclick="switchMode('editor')">✏ GRAPH EDITOR</div>
+  <div class="mode-tab" id="tab-matrix" onclick="switchMode('matrix')">⊞ MATRIX INPUT</div>
+</div>
+
+<!-- MAIN BODY -->
+<div class="app-body">
+
+  <!-- LEFT PANEL -->
+  <div class="left-panel">
+
+    <!-- ── API MODE ── -->
+    <div id="mode-api" class="input-mode active">
+      <div class="p-section">
+        <div class="p-title">Mapbox API</div>
+        <div class="token-box">
+          <div class="token-label">⚠ API TOKEN</div>
+          <input type="text" id="tokenInput" placeholder="pk.eyJ1IjoiYW..." oninput="saveToken()">
+          <div class="token-hint">Free at <a href="https://account.mapbox.com" target="_blank">account.mapbox.com</a></div>
+        </div>
+        <div class="ctrl-label">Source City</div>
+        <div class="search-wrapper">
+          <input type="text" id="sourceInput" class="search-input" placeholder="Type any city in India..."
+            autocomplete="off" oninput="handleSearch(this,'source')" onfocus="handleSearch(this,'source')">
+          <div class="autocomplete-list" id="sourceList"></div>
+        </div>
+        <div class="city-pill pill-empty" id="sourcePill">No city selected</div>
+        <div style="height:8px"></div>
+        <div class="ctrl-label">Destination City</div>
+        <div class="search-wrapper">
+          <input type="text" id="targetInput" class="search-input" placeholder="Type any city in India..."
+            autocomplete="off" oninput="handleSearch(this,'target')" onfocus="handleSearch(this,'target')">
+          <div class="autocomplete-list" id="targetList"></div>
+        </div>
+        <div class="city-pill pill-empty" id="targetPill">No city selected</div>
+        <div style="height:8px"></div>
+        <div class="fetch-status" id="fetchStatus">Awaiting city selection...</div>
+      </div>
+    </div>
+
+    <!-- ── EDITOR MODE ── -->
+    <div id="mode-editor" class="input-mode">
+      <div class="p-section">
+        <div class="p-title purple">Graph Editor</div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:var(--dim);line-height:1.8;margin-bottom:10px;">
+          Use toolbar on canvas:<br>
+          <span style="color:var(--purple)">ADD NODE</span> — click canvas to place<br>
+          <span style="color:var(--cyan)">ADD EDGE</span> — click node→node, type weight<br>
+          <span style="color:var(--yellow)">SOURCE</span> — click a node<br>
+          <span style="color:var(--orange)">DEST</span> — click a node<br>
+          <span style="color:var(--red)">DELETE</span> — click node or edge<br>
+          <span style="color:var(--green)">MOVE</span> — drag nodes to reposition
+        </div>
+        <div class="btn-row">
+          <button class="parse-btn" style="border-color:var(--purple);color:var(--purple);background:rgba(176,96,255,0.06);" onclick="clearEditorGraph()">CLEAR GRAPH</button>
+          <button class="parse-btn" style="margin-top:0;" onclick="loadEditorPreset()">LOAD SAMPLE</button>
+        </div>
+        <div style="height:8px"></div>
+        <div class="ctrl-label">Node Count</div>
+        <div class="fetch-status" id="editorStatus" style="margin-top:4px;">No graph yet. Use toolbar to draw.</div>
+      </div>
+    </div>
+
+    <!-- ── MATRIX MODE ── -->
+    <div id="mode-matrix" class="input-mode">
+      <div class="p-section">
+        <div class="p-title orange">Matrix / Adjacency Input</div>
+        <div class="ctrl-label">Node Names (comma separated)</div>
+        <input type="text" id="matrixNames" placeholder="A,B,C,D,E" style="margin-bottom:8px;">
+        <div class="ctrl-label">Adjacency Matrix (space-separated rows)</div>
+        <textarea class="matrix-area" id="matrixInput" placeholder="0 4 0 0 8&#10;4 0 8 0 11&#10;0 8 0 7 0&#10;0 0 7 0 9&#10;8 11 0 9 0"></textarea>
+        <div class="matrix-hint">Enter distance matrix (0 = no edge, negative values supported for BF). Rows = source nodes, cols = dest nodes. Matrix must be square.</div>
+        <div class="matrix-example">Example (5 nodes):<br>
+          A→B:4 A→E:8<br>B→C:8 B→E:11<br>C→D:7 D→E:9</div>
+        <button class="parse-btn" onclick="parseMatrix()">⊞ BUILD GRAPH FROM MATRIX</button>
+        <div class="fetch-status" id="matrixStatus" style="margin-top:8px;">Paste matrix and click BUILD.</div>
+      </div>
+    </div>
+
+    <!-- ── SHARED: ALGO + CONTROLS ── -->
+    <div class="p-section">
+      <div class="p-title">Algorithm</div>
+      <div class="algo-grid">
+        <button class="algo-btn active-d" id="btn-dijkstra" onclick="setAlgo('dijkstra')">DIJKSTRA</button>
+        <button class="algo-btn" id="btn-bellman" onclick="setAlgo('bellman')">BELLMAN-FORD</button>
+        <button class="algo-btn span2" id="btn-both" onclick="setAlgo('both')">COMPARE BOTH</button>
+      </div>
+      <div class="speed-row">
+        <label>SPEED</label>
+        <input type="range" id="speedSlider" min="1" max="5" value="3" oninput="updateSpeed(this.value)">
+        <span class="speed-val" id="speedVal">3x</span>
+      </div>
+      <div class="btn-row">
+        <button class="run-btn" id="runBtn" onclick="runAlgorithm()" disabled>▶ AUTO RUN</button>
+        <button class="step-btn" id="stepBtn" onclick="doStep()" disabled title="Step-by-Step Mode">STEP ▶</button>
+      </div>
+      <button class="reset-btn" onclick="resetAll()">↺ RESET</button>
+    </div>
+
+    <div class="p-section">
+      <div class="p-title">Stats</div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="s-label">Real Dist</div><div class="s-value s-cyan" id="realDist">---</div></div>
+        <div class="stat-card"><div class="s-label">Drive Time</div><div class="s-value s-yellow" id="realTime">---</div></div>
+        <div class="stat-card"><div class="s-label">D* Dist</div><div class="s-value s-cyan" id="distD">---</div></div>
+        <div class="stat-card"><div class="s-label">BF Dist</div><div class="s-value s-orange" id="distB">---</div></div>
+        <div class="stat-card"><div class="s-label">D* Steps</div><div class="s-value s-green" id="stepsD">---</div></div>
+        <div class="stat-card"><div class="s-label">BF Iters</div><div class="s-value s-yellow" id="stepsB">---</div></div>
+      </div>
+    </div>
+
+  </div><!-- /left-panel -->
+
+  <!-- CENTER: MAP/GRAPH SVG -->
+  <div class="center-panel" id="centerPanel">
+    <div class="map-title-overlay" id="mapTitle">ROUTE OPTIMIZATION · SELECT MODE</div>
+
+    <svg id="graph" viewBox="0 0 700 560" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <marker id="arr-d" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="var(--cyan)" opacity="0.7"/></marker>
+        <marker id="arr-b" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="var(--orange)" opacity="0.7"/></marker>
+        <marker id="arrow-default" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+          <path d="M0,0 L8,4 L0,8 Z" fill="#0d2233" opacity="0.8"/>
+        </marker>
+        <marker id="arrow-visited" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+          <path d="M0,0 L8,4 L0,8 Z" fill="#1a4060" opacity="0.8"/>
+        </marker>
+        <marker id="arrow-path-d" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+          <path d="M0,0 L8,4 L0,8 Z" fill="var(--cyan)"/>
+        </marker>
+        <marker id="arrow-path-b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+          <path d="M0,0 L8,4 L0,8 Z" fill="var(--orange)"/>
+        </marker>
+      </defs>
+      <g id="edges-layer"></g>
+      <g id="nodes-layer"></g>
+      <line id="drawing-edge" class="edge-being-drawn" x1="0" y1="0" x2="0" y2="0" style="display:none"/>
+    </svg>
+
+    <!-- Editor Toolbar -->
+    <div class="editor-toolbar" id="editorToolbar" style="display:none;">
+      <button class="etool" id="tool-addnode" onclick="setTool('addnode')">+ NODE</button>
+      <button class="etool" id="tool-addedge" onclick="setTool('addedge')">~ EDGE</button>
+      <button class="etool" id="tool-setsrc" onclick="setTool('setsrc')">◈ SOURCE</button>
+      <button class="etool" id="tool-settgt" onclick="setTool('settgt')">◉ DEST</button>
+      <button class="etool" id="tool-delete" onclick="setTool('delete')">✕ DELETE</button>
+      <button class="etool" id="tool-move" onclick="setTool('move')">⤢ MOVE</button>
+    </div>
+
+    <div class="editor-hint" id="editorHint" style="display:none;">Click on canvas to add a node</div>
+
+    <div class="map-legend" id="mapLegend">
+      <div class="legend-item"><div class="l-dot" style="border-color:var(--cyan)"></div><span>SRC</span></div>
+      <div class="legend-item"><div class="l-dot" style="border-color:var(--orange)"></div><span>DST</span></div>
+      <div class="legend-item"><div class="l-dot" style="border-color:var(--yellow)"></div><span>CURRENT</span></div>
+      <div class="legend-item"><div class="l-dot" style="border-color:var(--purple)"></div><span>IN QUEUE</span></div>
+      <div class="legend-item"><div class="l-line" style="background:var(--cyan)"></div><span>DIJKSTRA</span></div>
+      <div class="legend-item"><div class="l-line" style="background:var(--orange)"></div><span>BELLMAN-FORD</span></div>
+    </div>
+
+    <input class="edge-label-input" id="edgeLabelInput" type="text" placeholder="weight (neg ok)"
+      style="display:none;" onkeydown="edgeLabelKeydown(event)">
+    <div class="tooltip" id="tooltip"></div>
+  </div><!-- /center-panel -->
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <!-- Queue Visualization -->
+    <div class="rp-top">
+      <div class="step-counter">
+        <span class="sc-label">STEP</span>
+        <span class="sc-val" id="stepCounter">---</span>
+        <span class="sc-ops" id="opsCounter">OPS: 0 / THEORY: ---</span>
+      </div>
+      <div class="queue-container">
+        <div class="queue-title">PRIORITY QUEUE</div>
+        <div class="queue-list" id="queueList">
+          <div class="queue-empty">Queue empty</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Log + Path -->
+    <div class="rp-bottom">
+      <div class="log-wrap">
+        <div class="log-title">Algorithm Log</div>
+        <div class="log-container" id="logContainer">
+          <div class="log-entry info">// Route Optimization System v4.2</div>
+          <div class="log-entry info">// ─────────────────────────────</div>
+          <div class="log-entry info">// THREE MODES available:</div>
+          <div class="log-entry info">// 1. Mapbox API — real India cities</div>
+          <div class="log-entry info">// 2. Graph Editor — draw custom graph</div>
+          <div class="log-entry info">// 3. Matrix Input — paste adj matrix</div>
+          <div class="log-entry info">//</div>
+          <div class="log-entry queue-log">// STEP MODE — click STEP ▶</div>
+          <div class="log-entry queue-log">// to advance one iteration at a time</div>
+          <div class="log-entry queue-log">// Watch priority queue update live!</div>
+        </div>
+      </div>
+
+      <div class="path-section">
+        <div class="path-title">SHORTEST PATH</div>
+        <div class="path-box">
+          <div class="pd-label">DIJKSTRA</div>
+          <div class="path-nodes" id="pathNodesD"><span style="color:var(--dim);font-size:0.65rem;font-family:'Share Tech Mono',monospace">---</span></div>
+        </div>
+        <div class="path-box">
+          <div class="pd-label">BELLMAN-FORD</div>
+          <div class="path-nodes" id="pathNodesB"><span style="color:var(--dim);font-size:0.65rem;font-family:'Share Tech Mono',monospace">---</span></div>
+        </div>
+      </div>
+
+      <div class="compare-wrap">
+        <table class="compare-table">
+          <thead><tr><th>METRIC</th><th>DIJKSTRA</th><th>BELLMAN-FORD</th></tr></thead>
+          <tbody>
+            <tr><td>Complexity</td><td>O((V+E)logV)</td><td>O(V×E)</td></tr>
+            <tr><td>Neg.Wts</td><td>✗</td><td>✓</td></tr>
+            <tr><td>Distance</td><td id="cmpDistD">---</td><td id="cmpDistB">---</td></tr>
+            <tr><td>Steps</td><td id="cmpStepsD">---</td><td id="cmpStepsB">---</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div><!-- /right-panel -->
+
+</div><!-- /app-body -->
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <div class="status-dot"></div>
+  <span id="statusText">Select a mode above to begin.</span>
+  <span style="margin-left:auto;" id="nodeCount">V=0</span>
+  <span id="edgeCount">E=0</span>
+  <span id="modeLabel" style="color:var(--cyan);">MODE: API</span>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// GLOBAL STATE
+// ═══════════════════════════════════════════════════════════════
+let CITIES=[], EDGES=[];
+const adj={}, edgeEls={}, nodeEls={}, distEls={};
+let sourceCity=null, targetCity=null, sourceData=null, targetData=null;
+let selectedAlgo='dijkstra', animSpeed=3, isRunning=false, searchTimer=null;
+let currentMode='api'; // 'api' | 'editor' | 'matrix'
+
+// Step-by-step state
+let stepGen=null;
+
+// Editor state
+let editorTool='addnode';
+let editorEdgeFrom=null;
+let editorNodeId=0;
+let draggingNode=null;
+let edgeWeightPending=null; // {fromId, toId, mx, my}
+
+// ═══════════════════════════════════════════════════════════════
+// TOKEN
+// ═══════════════════════════════════════════════════════════════
+function getToken(){return document.getElementById('tokenInput').value.trim();}
+function saveToken(){try{localStorage.setItem('mbtoken',getToken());}catch(e){}}
+window.addEventListener('DOMContentLoaded',()=>{
+  try{const t=localStorage.getItem('mbtoken');if(t)document.getElementById('tokenInput').value=t;}catch(e){}
+});
+
+// ═══════════════════════════════════════════════════════════════
+// MODE SWITCHING
+// ═══════════════════════════════════════════════════════════════
+function switchMode(mode){
+  currentMode=mode;
+  ['api','editor','matrix'].forEach(m=>{
+    document.getElementById('mode-'+m).classList.toggle('active', m===mode);
+    const tab=document.getElementById('tab-'+m);
+    tab.className='mode-tab'+(m===mode?' active-'+m:'');
+  });
+  document.getElementById('editorToolbar').style.display = mode==='editor'?'flex':'none';
+  document.getElementById('mapLegend').style.display = mode==='editor'?'none':'flex';
+  document.getElementById('editorHint').style.display = mode==='editor'?'block':'none';
+  document.getElementById('modeLabel').textContent='MODE: '+mode.toUpperCase();
+  if(mode==='editor'){setTool('addnode');}
+  resetAll();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STATE ABBREVIATIONS
+// ═══════════════════════════════════════════════════════════════
+const STATE_ABBR={'Andhra Pradesh':'AP','Arunachal Pradesh':'AR','Assam':'AS','Bihar':'BR','Chhattisgarh':'CG','Goa':'GA','Gujarat':'GJ','Haryana':'HR','Himachal Pradesh':'HP','Jharkhand':'JH','Karnataka':'KA','Kerala':'KL','Madhya Pradesh':'MP','Maharashtra':'MH','Manipur':'MN','Meghalaya':'ML','Mizoram':'MZ','Nagaland':'NL','Odisha':'OD','Punjab':'PB','Rajasthan':'RJ','Sikkim':'SK','Tamil Nadu':'TN','Telangana':'TS','Tripura':'TR','Uttar Pradesh':'UP','Uttarakhand':'UK','West Bengal':'WB','Delhi':'DL','Jammu and Kashmir':'J&K','Ladakh':'LA','Chandigarh':'CH','Puducherry':'PY'};
+function abbrevState(s){if(!s)return '';return STATE_ABBR[s]||s.substring(0,2).toUpperCase();}
+function extractState(f){if(!f.context)return '';const r=f.context.find(c=>c.id&&c.id.startsWith('region.'));return r?r.text:(f.context[0]?f.context[0].text:'');}
+
+// ═══════════════════════════════════════════════════════════════
+// MAPBOX HELPERS
+// ═══════════════════════════════════════════════════════════════
+async function fetchSuggestions(query){
+  const token=getToken();
+  if(!token||!token.startsWith('pk.')){showFetchStatus('⚠ Paste Mapbox token first','error');return [];}
+  const url=`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${token}&limit=6&country=IN&types=place&language=en`;
+  try{const r=await fetch(url);if(!r.ok){const e=await r.json();showFetchStatus(`API error: ${e.message||r.status}`,'error');return [];}const d=await r.json();return d.features||[];}
+  catch(e){showFetchStatus(`Network error: ${e.message}`,'error');return [];}
+}
+
+async function fetchRouteGeometry(src,tgt){
+  const token=getToken();
+  const url=`https://api.mapbox.com/directions/v5/mapbox/driving/${src.lng},${src.lat};${tgt.lng},${tgt.lat}?access_token=${token}&steps=true&geometries=geojson&overview=full`;
+  try{const r=await fetch(url);if(!r.ok){const e=await r.json();return{error:e.message||`HTTP ${r.status}`};}const d=await r.json();if(!d.routes||!d.routes.length)return{error:'No route found.'};const route=d.routes[0];return{km:Math.round(route.distance/1000),minutes:Math.round(route.duration/60),coords:route.geometry.coordinates};}
+  catch(e){return{error:e.message};}
+}
+
+async function reverseGeocode(lng,lat){
+  const token=getToken();
+  const url=`https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?access_token=${token}&types=place&limit=1`;
+  try{const r=await fetch(url);const d=await r.json();if(d.features&&d.features.length>0){const f=d.features[0];return{name:f.text,state:extractState(f),lng,lat};}}catch(e){}
+  return null;
+}
+
+async function getRoadKm(a,b){
+  const token=getToken();
+  const url=`https://api.mapbox.com/directions/v5/mapbox/driving/${a.lng},${a.lat};${b.lng},${b.lat}?access_token=${token}&overview=false`;
+  try{const r=await fetch(url);const d=await r.json();if(d.routes&&d.routes.length)return Math.round(d.routes[0].distance/1000);}catch(e){}
+  const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLng=(b.lng-a.lng)*Math.PI/180;
+  const x=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;
+  return Math.round(R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))*1.3);
+}
+
+async function sampleCitiesAlongRoute(coords,totalKm,srcName,tgtName){
+  const numSamples=Math.min(5,Math.max(2,Math.floor(totalKm/80)));
+  const step=Math.floor(coords.length/(numSamples+1));
+  const seen=new Set([srcName.toLowerCase(),tgtName.toLowerCase()]);
+  const cities=[];
+  for(let i=1;i<=numSamples;i++){
+    const idx=Math.min(i*step,coords.length-1);const [lng,lat]=coords[idx];
+    const result=await reverseGeocode(lng,lat);
+    if(result&&!seen.has(result.name.toLowerCase())){seen.add(result.name.toLowerCase());cities.push(result);log(`// ✓ Intermediate: ${result.name}${result.state?' ('+result.state+')':''}`, 'visit');}
+    await sleep(100);
+  }
+  return cities;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// AUTOCOMPLETE UI
+// ═══════════════════════════════════════════════════════════════
+function handleSearch(input,role){
+  const q=input.value.trim();clearTimeout(searchTimer);
+  const listEl=document.getElementById(role==='source'?'sourceList':'targetList');
+  if(q.length<2){listEl.classList.remove('open');listEl.innerHTML='';return;}
+  listEl.innerHTML='<div class="ac-loading">Searching...</div>';listEl.classList.add('open');
+  searchTimer=setTimeout(async()=>{const f=await fetchSuggestions(q);renderSuggestions(f,listEl,role);},350);
+}
+
+function renderSuggestions(features,listEl,role){
+  listEl.innerHTML='';if(!features.length){listEl.classList.remove('open');return;}
+  features.forEach(f=>{
+    const [lng,lat]=f.center,name=f.text,state=extractState(f);
+    const item=document.createElement('div');item.className='ac-item';
+    item.innerHTML=`<span class="ac-name">${name}</span><span class="ac-region">${state||''}</span>`;
+    item.addEventListener('mousedown',e=>{e.preventDefault();selectCity({id:name.substring(0,3).toUpperCase(),name,state,lng,lat},role);listEl.classList.remove('open');});
+    listEl.appendChild(item);
+  });listEl.classList.add('open');
+}
+
+document.addEventListener('click',e=>{if(!e.target.closest('.search-wrapper'))document.querySelectorAll('.autocomplete-list').forEach(l=>l.classList.remove('open'));});
+
+function selectCity(city,role){
+  const inp=document.getElementById(role==='source'?'sourceInput':'targetInput');
+  const pill=document.getElementById(role==='source'?'sourcePill':'targetPill');
+  inp.value=city.name;inp.className=`search-input sel-${role==='source'?'source':'target'}`;
+  pill.className=`city-pill pill-${role==='source'?'source':'target'}`;
+  const stateTag=city.state?` · ${city.state}`:'';
+  pill.innerHTML=`◈ ${city.name}${stateTag} <span style="opacity:0.4">[${city.lat.toFixed(2)},${city.lng.toFixed(2)}]</span><span class="pill-clear" onclick="clearCity('${role}')">✕</span>`;
+  if(role==='source'){sourceData=city;sourceCity=city.id;}else{targetData=city;targetCity=city.id;}
+  if(sourceData&&targetData)buildRouteGraph();
+}
+
+function clearCity(role){
+  const inp=document.getElementById(role==='source'?'sourceInput':'targetInput');
+  const pill=document.getElementById(role==='source'?'sourcePill':'targetPill');
+  inp.value='';inp.className='search-input';pill.className='city-pill pill-empty';pill.textContent='No city selected';
+  if(role==='source'){sourceData=null;sourceCity=null;}else{targetData=null;targetCity=null;}
+  document.getElementById('runBtn').disabled=true;showFetchStatus('Awaiting city selection...','');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// BUILD ROUTE GRAPH (API MODE)
+// ═══════════════════════════════════════════════════════════════
+async function buildRouteGraph(){
+  showFetchStatus('Fetching route from Mapbox...','loading');setStatus('Connecting to Mapbox...');
+  clearLog();document.getElementById('runBtn').disabled=true;document.getElementById('stepBtn').disabled=true;
+  log('// ── Building Route Graph ──','header');
+  log(`// From: ${sourceData.name}${sourceData.state?' ('+sourceData.state+')':''}`, 'info');
+  log(`// To : ${targetData.name}${targetData.state?' ('+targetData.state+')':''}`, 'info');
+  const route=await fetchRouteGeometry(sourceData,targetData);
+  if(route.error){showFetchStatus(`Error: ${route.error}`,'error');log(`// ERROR: ${route.error}`,'error');return;}
+  const hrs=Math.floor(route.minutes/60),mins=route.minutes%60;
+  document.getElementById('realDist').textContent=`${route.km} km`;
+  document.getElementById('realTime').textContent=hrs>0?`${hrs}h ${mins}m`:`${mins}m`;
+  log(`// ✓ Route: ${route.km} km, ~${hrs>0?hrs+'h '+mins+'m':mins+' min'}`, 'visit');
+  const midCities=await sampleCitiesAlongRoute(route.coords,route.km,sourceData.name,targetData.name);
+  const allCities=[{name:sourceData.name,state:sourceData.state||'',lng:sourceData.lng,lat:sourceData.lat},...midCities,{name:targetData.name,state:targetData.state||'',lng:targetData.lng,lat:targetData.lat}];
+  buildCityGraph(allCities);
+  log('// Fetching edge distances...','info');
+  for(let i=0;i<CITIES.length-1;i++){
+    const a=CITIES[i],b=CITIES[i+1];const km=await getRoadKm(a,b);
+    EDGES.push([a.id,b.id,km]);adj[a.id].push({to:b.id,w:km});adj[b.id].push({to:a.id,w:km});
+    log(`// ${a.name} ↔ ${b.name}: ${km} km`,'update');
+  }
+  for(let i=0;i<CITIES.length-2;i++){
+    const a=CITIES[i],b=CITIES[i+2];const km=await getRoadKm(a,b);
+    EDGES.push([a.id,b.id,km]);adj[a.id].push({to:b.id,w:km});adj[b.id].push({to:a.id,w:km});
+  }
+  finalizeGraph(route.km,hrs,mins);
+}
+
+function buildCityGraph(allCities){
+  CITIES=[];EDGES=[];
+  Object.keys(adj).forEach(k=>delete adj[k]);
+  Object.keys(edgeEls).forEach(k=>delete edgeEls[k]);
+  Object.keys(nodeEls).forEach(k=>delete nodeEls[k]);
+  Object.keys(distEls).forEach(k=>delete distEls[k]);
+  const n=allCities.length;
+  const COLS=Math.min(3,n),ROWS=Math.ceil(n/COLS);
+  const padX=70,padY=70,spaceX=480/(COLS-1||1),spaceY=420/(ROWS-1||1);
+  allCities.forEach((c,i)=>{
+    const row=Math.floor(i/COLS),col=i%COLS;
+    const goRight=(row%2===0),cIdx=goRight?col:(COLS-1-col);
+    const x=n===1?350:(n<=2?80+i*560:padX+cIdx*spaceX);
+    const y=n<=2?280:padY+row*spaceY;
+    const id=(c.name.replace(/\s+/g,'').substring(0,3)+i).toUpperCase();
+    CITIES.push({id,name:c.name,state:c.state||'',x:Math.round(x),y:Math.round(y),lng:c.lng||0,lat:c.lat||0});
+    adj[id]=[];
+  });
+  sourceCity=CITIES[0].id;targetCity=CITIES[CITIES.length-1].id;
+}
+
+function finalizeGraph(km,hrs,mins){
+  document.getElementById('nodeCount').textContent=`V=${CITIES.length}`;
+  document.getElementById('edgeCount').textContent=`E=${EDGES.length}`;
+  document.getElementById('mapTitle').textContent=
+    currentMode==='api'?`${sourceData.name.toUpperCase()} → ${targetData.name.toUpperCase()} · ${km} KM`:
+    currentMode==='editor'?'CUSTOM GRAPH · GRAPH EDITOR':'CUSTOM GRAPH · MATRIX INPUT';
+  rebuildSVG();
+  if(currentMode==='api'){
+    showFetchStatus(`✓ ${km} km · ${hrs>0?hrs+'h '+mins+'m':mins+' min'} · ${CITIES.length} cities`,'success');
+    setStatus(`✓ Ready — ${CITIES.length} cities, ${EDGES.length} edges`);
+  }
+  log('// ✓ Graph ready.','done');
+  log('// Use AUTO RUN or STEP ▶ to visualize','queue-log');
+  document.getElementById('runBtn').disabled=false;
+  document.getElementById('stepBtn').disabled=false;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MATRIX INPUT MODE
+// ═══════════════════════════════════════════════════════════════
+function parseMatrix(){
+  const namesRaw=document.getElementById('matrixNames').value.trim();
+  const matRaw=document.getElementById('matrixInput').value.trim();
+  const setMatStatus=(msg,type)=>{const el=document.getElementById('matrixStatus');el.textContent=msg;el.className='fetch-status'+(type?' '+type:'');};
+  if(!namesRaw){setMatStatus('Enter node names first.','error');return;}
+  if(!matRaw){setMatStatus('Enter adjacency matrix.','error');return;}
+  const names=namesRaw.split(',').map(s=>s.trim()).filter(Boolean);
+  const rows=matRaw.trim().split('\n').map(r=>r.trim().split(/\s+/).map(Number));
+  if(rows.length!==names.length||rows.some(r=>r.length!==names.length)){
+    setMatStatus(`Matrix must be ${names.length}×${names.length}. Got ${rows.length} rows.`,'error');return;
+  }
+  clearLog();
+  CITIES=[];EDGES=[];
+  Object.keys(adj).forEach(k=>delete adj[k]);
+  Object.keys(edgeEls).forEach(k=>delete edgeEls[k]);
+  Object.keys(nodeEls).forEach(k=>delete nodeEls[k]);
+  Object.keys(distEls).forEach(k=>delete distEls[k]);
+  const n=names.length;
+  names.forEach((name,i)=>{
+    let x,y;
+    if(n<=8){
+      const angle=(2*Math.PI*i/n)-(Math.PI/2);
+      x=Math.round(350+220*Math.cos(angle));y=Math.round(280+200*Math.sin(angle));
+    }else{
+      const cols=Math.ceil(Math.sqrt(n));const row=Math.floor(i/cols),col=i%cols;
+      x=Math.round(80+col*(520/(cols-1||1)));y=Math.round(80+row*(400/(Math.ceil(n/cols)-1||1)));
+    }
+    const id=name.toUpperCase().replace(/\s+/g,'').substring(0,4);
+    CITIES.push({id,name,state:'',x,y,lng:0,lat:0});adj[id]=[];
+  });
+  sourceCity=CITIES[0].id;targetCity=CITIES[CITIES.length-1].id;
+  rows.forEach((row,i)=>{
+    row.forEach((w,j)=>{
+      // Accept non-zero values including negatives
+      if(w!==0&&i!==j){
+        const a=CITIES[i].id,b=CITIES[j].id;
+        EDGES.push([a,b,w]);
+        adj[a].push({to:b,w});
+      }
+    });
+  });
+  log('// ── Matrix Graph Built ──','header');
+  log(`// ${n} nodes, ${EDGES.length} directed edges`,'info');
+  names.forEach((name,i)=>{log(`// Node ${i}: ${name} (${CITIES[i].id})`,'visit');});
+  setMatStatus(`✓ Built graph: ${n} nodes, ${EDGES.length} edges`,'success');
+  finalizeGraph(0,0,0);
+  setStatus(`Matrix graph ready — ${n} nodes, ${EDGES.length} edges`);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// GRAPH EDITOR MODE  ← FULLY FIXED
+// ═══════════════════════════════════════════════════════════════
+function setTool(tool){
+  editorTool=tool;editorEdgeFrom=null;
+  document.querySelectorAll('.etool').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tool-'+tool).classList.add('active');
+  const hints={
+    addnode:'Click canvas to add a node',
+    addedge:'Click source node, then destination node',
+    setsrc:'Click a node to set as SOURCE',
+    settgt:'Click a node to set as DESTINATION',
+    delete:'Click a node or edge to delete',
+    move:'Drag nodes to reposition'
+  };
+  const hint=document.getElementById('editorHint');
+  hint.textContent=hints[tool]||'';
+  hint.style.display='block';
+  document.getElementById('drawing-edge').style.display='none';
+  document.getElementById('edgeLabelInput').style.display='none';
+  edgeWeightPending=null;
+}
+
+const svgEl=document.getElementById('graph');
+
+svgEl.addEventListener('click',function(e){
+  if(currentMode!=='editor')return;
+  // Only add node if clicking on the SVG background (not on a node/edge)
+  if(editorTool==='addnode'&&(e.target===svgEl||e.target.tagName==='g'||e.target.id==='edges-layer'||e.target.id==='nodes-layer')){
+    const pt=getSVGPoint(e);
+    addEditorNode(pt.x,pt.y);
+  }
+});
+
+svgEl.addEventListener('mousemove',function(e){
+  const pt=getSVGPoint(e);
+  if(draggingNode){
+    const c=CITIES.find(c=>c.id===draggingNode);
+    if(c){c.x=Math.round(pt.x);c.y=Math.round(pt.y);rebuildSVG();}
+    return;
+  }
+  if(currentMode==='editor'&&editorTool==='addedge'&&editorEdgeFrom){
+    const de=document.getElementById('drawing-edge');
+    de.setAttribute('x2',pt.x);de.setAttribute('y2',pt.y);
+  }
+});
+
+svgEl.addEventListener('mouseup',function(){draggingNode=null;});
+
+function getSVGPoint(e){
+  const svg=document.getElementById('graph');
+  const pt=svg.createSVGPoint();
+  pt.x=e.clientX;pt.y=e.clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+function addEditorNode(x,y){
+  editorNodeId++;
+  const id='N'+editorNodeId;
+  const name='Node '+editorNodeId;
+  CITIES.push({id,name,state:'',x:Math.round(x),y:Math.round(y),lng:0,lat:0});
+  adj[id]=[];
+  if(CITIES.length===1)sourceCity=id;
+  if(CITIES.length===2)targetCity=id;
+  rebuildSVG();
+  updateEditorStatus();
+  log(`// + Node ${id} added at (${Math.round(x)},${Math.round(y)})`,'visit');
+  document.getElementById('runBtn').disabled=CITIES.length<2;
+  document.getElementById('stepBtn').disabled=CITIES.length<2;
+}
+
+function onEditorNodeClick(id,e){
+  e.stopPropagation();
+  if(currentMode!=='editor')return;
+  if(editorTool==='setsrc'){
+    sourceCity=id;rebuildSVG();log(`// Source set: ${id}`,'update');updateEditorStatus();
+  } else if(editorTool==='settgt'){
+    targetCity=id;rebuildSVG();log(`// Destination set: ${id}`,'update');updateEditorStatus();
+  } else if(editorTool==='delete'){
+    CITIES=CITIES.filter(c=>c.id!==id);
+    EDGES=EDGES.filter(([a,b])=>a!==id&&b!==id);
+    delete adj[id];
+    Object.keys(adj).forEach(k=>{adj[k]=(adj[k]||[]).filter(e=>e.to!==id);});
+    if(sourceCity===id)sourceCity=CITIES[0]?.id||null;
+    if(targetCity===id)targetCity=CITIES[CITIES.length-1]?.id||null;
+    rebuildSVG();log(`// Deleted node ${id}`,'error');updateEditorStatus();
+  } else if(editorTool==='addedge'){
+    if(!editorEdgeFrom){
+      editorEdgeFrom=id;
+      const c=CITIES.find(c=>c.id===id);
+      const de=document.getElementById('drawing-edge');
+      de.setAttribute('x1',c.x);de.setAttribute('y1',c.y);
+      de.setAttribute('x2',c.x);de.setAttribute('y2',c.y);
+      de.style.display='block';
+      log(`// Edge from: ${id} — now click destination`,'queue-log');
+    } else {
+      if(editorEdgeFrom!==id){
+        const fromId=editorEdgeFrom, toId=id;
+        editorEdgeFrom=null;
+        document.getElementById('drawing-edge').style.display='none';
+        const ca=CITIES.find(c=>c.id===fromId), cb=CITIES.find(c=>c.id===toId);
+        const mx=(ca.x+cb.x)/2, my=(ca.y+cb.y)/2;
+        edgeWeightPending={fromId,toId,mx,my};
+        showEdgeInput(fromId,toId,mx,my);
+      } else {
+        editorEdgeFrom=null;
+        document.getElementById('drawing-edge').style.display='none';
+      }
+    }
+  }
+}
+
+function onEditorNodeMousedown(id,e){
+  if(editorTool==='move'){e.stopPropagation();e.preventDefault();draggingNode=id;}
+}
+
+function showEdgeInput(fromId,toId,mx,my){
+  const svg=document.getElementById('graph');
+  const rect=svg.getBoundingClientRect();
+  const vb=svg.viewBox.baseVal;
+  const scaleX=rect.width/vb.width, scaleY=rect.height/vb.height;
+  const inp=document.getElementById('edgeLabelInput');
+  inp.style.left=(rect.left+mx*scaleX-40)+'px';
+  inp.style.top=(rect.top+my*scaleY-16)+'px';
+  inp.style.display='block';
+  inp.value='';inp.focus();
+  document.getElementById('editorHint').textContent='Type edge weight (can be negative) and press Enter';
+}
+
+function edgeLabelKeydown(e){
+  if(e.key==='Enter'&&edgeWeightPending){
+    const raw=document.getElementById('edgeLabelInput').value.trim();
+    // Allow any number including negatives; default to 1 if empty
+    const w=(raw==='')?1:parseFloat(raw);
+    const finalW=isNaN(w)?1:w;
+    const {fromId,toId}=edgeWeightPending;
+    EDGES.push([fromId,toId,finalW]);
+    adj[fromId].push({to:toId,w:finalW});
+    log(`// Edge ${fromId} → ${toId}: ${finalW}`,'update');
+    edgeWeightPending=null;
+    document.getElementById('edgeLabelInput').style.display='none';
+    document.getElementById('editorHint').textContent='Click source node, then destination node';
+    rebuildSVG();
+    updateEditorStatus();
+  } else if(e.key==='Escape'){
+    edgeWeightPending=null;
+    editorEdgeFrom=null;
+    document.getElementById('edgeLabelInput').style.display='none';
+    document.getElementById('drawing-edge').style.display='none';
+  }
+}
+
+function clearEditorGraph(){
+  CITIES=[];EDGES=[];
+  Object.keys(adj).forEach(k=>delete adj[k]);
+  Object.keys(edgeEls).forEach(k=>delete edgeEls[k]);
+  Object.keys(nodeEls).forEach(k=>delete nodeEls[k]);
+  Object.keys(distEls).forEach(k=>delete distEls[k]);
+  editorNodeId=0;sourceCity=null;targetCity=null;
+  editorEdgeFrom=null;edgeWeightPending=null;
+  document.getElementById('drawing-edge').style.display='none';
+  document.getElementById('edgeLabelInput').style.display='none';
+  rebuildSVG();updateEditorStatus();
+  document.getElementById('runBtn').disabled=true;
+  document.getElementById('stepBtn').disabled=true;
+  log('// Graph cleared','info');
+}
+
+function loadEditorPreset(){
+  clearEditorGraph();
+  const preset=[
+    {id:'A',name:'Node A',x:120,y:100},{id:'B',name:'Node B',x:320,y:80},
+    {id:'C',name:'Node C',x:520,y:100},{id:'D',name:'Node D',x:200,y:260},
+    {id:'E',name:'Node E',x:400,y:260},{id:'F',name:'Node F',x:600,y:280},
+    {id:'G',name:'Node G',x:120,y:420},{id:'H',name:'Node H',x:350,y:440},
+  ];
+  // Directed edges including some negative weights to demo BF
+  const presetEdges=[
+    [0,1,4],[0,3,2],[1,2,5],[1,4,10],[2,5,3],
+    [3,4,3],[3,6,7],[4,5,8],[4,7,4],[5,7,6],[6,7,5],
+    [1,0,4],[4,1,10],[7,4,4],
+    // negative edge for Bellman-Ford demonstration
+    [2,4,-3],
+  ];
+  preset.forEach((n)=>{CITIES.push({...n,state:'',lng:0,lat:0});adj[n.id]=[];});
+  presetEdges.forEach(([ai,bi,w])=>{
+    const a=CITIES[ai].id, b=CITIES[bi].id;
+    EDGES.push([a,b,w]);
+    adj[a].push({to:b,w});
+  });
+  editorNodeId=preset.length;
+  sourceCity='A';targetCity='H';
+  rebuildSVG();updateEditorStatus();
+  document.getElementById('runBtn').disabled=false;
+  document.getElementById('stepBtn').disabled=false;
+  log('// Sample directed graph loaded (8 nodes, includes negative edge C→E:-3)','done');
+  setStatus('Sample graph loaded — click RUN or STEP ▶');
+}
+
+function updateEditorStatus(){
+  const el=document.getElementById('editorStatus');
+  const n=CITIES.length, e=EDGES.length;
+  el.textContent=n===0?'No graph yet. Use toolbar to draw.':`${n} nodes · ${e} directed edges · Src: ${sourceCity||'?'} · Dst: ${targetCity||'?'}`;
+  el.className='fetch-status'+(n>0?' success':'');
+  document.getElementById('nodeCount').textContent=`V=${n}`;
+  document.getElementById('edgeCount').textContent=`E=${e}`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// REBUILD SVG
+// ═══════════════════════════════════════════════════════════════
+function rebuildSVG(){
+  document.getElementById('edges-layer').innerHTML='';
+  document.getElementById('nodes-layer').innerHTML='';
+
+  // Draw each directed edge
+  EDGES.forEach(([a,b,w])=>{
+    const ca=CITIES.find(c=>c.id===a), cb=CITIES.find(c=>c.id===b);
+    if(!ca||!cb)return;
+    const dx=cb.x-ca.x, dy=cb.y-ca.y;
+    const dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist===0)return;
+    const ratio=(dist-28)/dist;
+    const x2=ca.x+dx*ratio, y2=ca.y+dy*ratio;
+    const mx=(ca.x+cb.x)/2, my=(ca.y+cb.y)/2;
+
+    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',ca.x);line.setAttribute('y1',ca.y);
+    line.setAttribute('x2',x2);line.setAttribute('y2',y2);
+    line.classList.add('edge-line');
+    line.setAttribute('marker-end','url(#arrow-default)');
+    const edgeId=`edge-${a}-${b}`;
+    line.id=edgeId;
+
+    if(currentMode==='editor'){
+      line.style.cursor='pointer';
+      line.addEventListener('click',()=>{
+        if(editorTool==='delete'){
+          EDGES=EDGES.filter(([ea,eb])=>!(ea===a&&eb===b));
+          adj[a]=(adj[a]||[]).filter(e=>e.to!==b);
+          rebuildSVG();updateEditorStatus();
+          log(`// Deleted edge ${a}→${b}`,'error');
+        }
+      });
+    }
+
+    document.getElementById('edges-layer').appendChild(line);
+    edgeEls[`${a}-${b}`]=line;
+
+    // Weight label — show negative weights in red tint
+    const txt=document.createElementNS('http://www.w3.org/2000/svg','text');
+    txt.setAttribute('x',mx);txt.setAttribute('y',my-5);
+    txt.classList.add('edge-weight');
+    txt.id=`wt-${a}-${b}`;
+    txt.textContent=w;
+    if(w<0) txt.style.fill='var(--red)';
+    document.getElementById('edges-layer').appendChild(txt);
+  });
+
+  // Draw nodes
+  CITIES.forEach(c=>{
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('transform',`translate(${c.x},${c.y})`);
+    const isSrc=c.id===sourceCity, isTgt=c.id===targetCity;
+    const r=isSrc||isTgt?28:24;
+
+    const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    circle.setAttribute('r',r);
+    circle.classList.add('node-circle');
+    if(currentMode==='editor')circle.classList.add('editor-node-circle');
+    circle.id=`node-${c.id}`;
+    circle.addEventListener('click',(e)=>onEditorNodeClick(c.id,e));
+    circle.addEventListener('mousedown',(e)=>onEditorNodeMousedown(c.id,e));
+
+    const lbl=document.createElementNS('http://www.w3.org/2000/svg','text');
+    lbl.classList.add('node-label');
+    lbl.setAttribute('dy',c.state?'-4px':'1px');
+    const displayName=c.name.length>7?c.name.substring(0,6).toUpperCase()+'…':c.name.toUpperCase();
+    lbl.textContent=displayName;
+
+    let stateLbl=null;
+    if(c.state){
+      stateLbl=document.createElementNS('http://www.w3.org/2000/svg','text');
+      stateLbl.classList.add('node-state');stateLbl.setAttribute('dy','8px');
+      stateLbl.textContent=abbrevState(c.state);
+    }
+
+    const distTxt=document.createElementNS('http://www.w3.org/2000/svg','text');
+    distTxt.classList.add('node-dist');distTxt.setAttribute('dy',`${r+12}px`);
+    distTxt.id=`dist-${c.id}`;distTxt.textContent='∞';
+
+    g.appendChild(circle);g.appendChild(lbl);
+    if(stateLbl)g.appendChild(stateLbl);
+    g.appendChild(distTxt);
+    document.getElementById('nodes-layer').appendChild(g);
+    nodeEls[c.id]=circle;distEls[c.id]=distTxt;
+  });
+
+  updateNodeStyles();
+}
+
+function updateNodeStyles(){
+  CITIES.forEach(c=>{
+    if(!nodeEls[c.id])return;
+    const cur=nodeEls[c.id].className.baseVal;
+    if(!cur.includes('visited')&&!cur.includes('in-path')&&!cur.includes('in-queue')&&!cur.includes('current')){
+      nodeEls[c.id].className.baseVal=`node-circle${currentMode==='editor'?' editor-node-circle':''}`;
+    }
+    if(c.id===sourceCity)nodeEls[c.id].classList.add('source');
+    else if(c.id===targetCity)nodeEls[c.id].classList.add('target');
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// QUEUE VISUALIZATION
+// ═══════════════════════════════════════════════════════════════
+function renderQueue(pq,currentId){
+  const el=document.getElementById('queueList');
+  if(!pq||!pq.length){el.innerHTML='<div class="queue-empty">Queue empty</div>';return;}
+  const sorted=[...pq].sort((a,b)=>a.d-b.d);
+  el.innerHTML=sorted.map((item,i)=>{
+    const isTop=i===0;
+    const cls=isTop?'qi-top':'qi-normal';
+    const name=CITIES.find(c=>c.id===item.id)?.name||item.id;
+    const shortName=name.length>10?name.substring(0,9)+'…':name;
+    return `<div class="queue-item ${cls}">
+      <span class="qi-name">${item.id}</span>
+      <span style="font-size:0.58rem;color:var(--dim);max-width:80px;overflow:hidden;text-overflow:ellipsis;">${shortName}</span>
+      <span class="qi-dist">${item.d===Infinity?'∞':item.d}</span>
+      ${i===0?'<span class="qi-rank">▶ NEXT</span>':'<span class="qi-rank">#'+(i+1)+'</span>'}
+    </div>`;
+  }).join('');
+}
+
+function clearQueue(){document.getElementById('queueList').innerHTML='<div class="queue-empty">Queue empty</div>';}
+
+function updateStepCounter(step,ops,V,E){
+  document.getElementById('stepCounter').textContent=step===undefined?'---':step;
+  const theory=selectedAlgo==='bellman'?`${V}×${E}=${V*E}`:V+E>0?`~${Math.round((V+E)*Math.log2(V||1))}`:0;
+  document.getElementById('opsCounter').textContent=`OPS: ${ops||0} / ~${theory}`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DIJKSTRA GENERATOR
+// Negative weights: warns and skips (Dijkstra doesn't support them)
+// ═══════════════════════════════════════════════════════════════
+function* dijkstraGenerator(src,tgt){
+  const dist={},prev={},vis=new Set();
+  CITIES.forEach(c=>dist[c.id]=Infinity);
+  dist[src]=0;
+  if(distEls[src]){distEls[src].textContent='0';distEls[src].classList.add('updated');}
+  let pq=[{id:src,d:0}],steps=0,ops=0;
+  updateStepCounter(0,0,CITIES.length,EDGES.length);
+  renderQueue(pq,null);
+  log('[D*] Initialized — source dist=0','header');
+
+  const hasNeg=EDGES.some(([,,w])=>w<0);
+  if(hasNeg){
+    log('[D*] ⚠ WARNING: negative weights detected!','error');
+    log('[D*] ⚠ Use Bellman-Ford for correct results with negative weights.','error');
+  }
+
+  yield {type:'init',pq:[...pq]};
+
+  while(pq.length){
+    pq.sort((a,b)=>a.d-b.d);
+    const {id:u,d:du}=pq.shift();ops++;
+    if(vis.has(u)){renderQueue(pq,u);yield{type:'skip',node:u,pq:[...pq]};continue;}
+    vis.add(u);steps++;
+
+    if(nodeEls[u]){
+      nodeEls[u].className.baseVal=`node-circle${currentMode==='editor'?' editor-node-circle':''}`;
+      nodeEls[u].classList.add('current');
+    }
+    renderQueue(pq,u);
+    log(`[D*] STEP ${steps} — Dequeue: ${u} (dist=${du===Infinity?'∞':du})`,'current-log');
+    updateStepCounter(steps,ops,CITIES.length,EDGES.length);
+    yield{type:'visit',node:u,dist:du,pq:[...pq],steps};
+    if(u===tgt){log(`[D*] Reached TARGET: ${tgt}`,'done');break;}
+
+    for(const {to,w} of (adj[u]||[])){
+      if(vis.has(to))continue;
+      ops++;
+      const alt=dist[u]+w;
+      if(alt<dist[to]){
+        dist[to]=alt;prev[to]=u;
+        pq.push({id:to,d:alt});
+        if(distEls[to]){distEls[to].textContent=alt;distEls[to].className.baseVal='node-dist updated';}
+        if(nodeEls[to]&&!vis.has(to)){
+          const cur=nodeEls[to].className.baseVal;
+          if(!cur.includes('source')&&!cur.includes('target')){
+            nodeEls[to].className.baseVal=`node-circle${currentMode==='editor'?' editor-node-circle':''} in-queue`;
+          }
+        }
+        const ek=`${u}-${to}`;if(edgeEls[ek])edgeEls[ek].classList.add('visited');
+        log(`[D*] Relax ${u}→${to}: new dist=${alt}`,'update');
+        renderQueue(pq,u);
+        updateStepCounter(steps,ops,CITIES.length,EDGES.length);
+        yield{type:'relax',from:u,to,dist:alt,pq:[...pq]};
+      }
+    }
+
+    if(nodeEls[u]&&u!==src&&u!==tgt){
+      nodeEls[u].className.baseVal=`node-circle${currentMode==='editor'?' editor-node-circle':''} visited`;
+    } else if(nodeEls[u]){
+      nodeEls[u].className.baseVal=`node-circle${currentMode==='editor'?' editor-node-circle':''}`;
+      if(u===src)nodeEls[u].classList.add('source');
+      if(u===tgt)nodeEls[u].classList.add('target');
+    }
+  }
+
+  clearQueue();
+
+  // Path reconstruction
+  const path=[];
+  let cur=tgt;
+  const visitedPath=new Set();
+  while(cur!==undefined&&cur!==null&&!visitedPath.has(cur)){
+    visitedPath.add(cur);
+    path.unshift(cur);
+    cur=prev[cur];
+  }
+
+  if(dist[tgt]===Infinity||path.length===0||path[0]!==src){
+    log('[D*] NO PATH FOUND','error');
+    yield{type:'done',dist:Infinity,path:[],steps};
+  } else {
+    log(`[D*] PATH: ${path.join(' → ')}`,'path');
+    log(`[D*] Distance: ${dist[tgt]}`,'done');
+    for(let i=0;i<path.length-1;i++){
+      const ek=`${path[i]}-${path[i+1]}`;
+      if(edgeEls[ek]){edgeEls[ek].className.baseVal='edge-line path-d';edgeEls[ek].setAttribute('marker-end','url(#arrow-path-d)');}
+      if(path[i]!==src&&path[i]!==tgt&&nodeEls[path[i]])
+        nodeEls[path[i]].className.baseVal=`node-circle${currentMode==='editor'?' editor-node-circle':''} in-path-d`;
+    }
+    yield{type:'done',dist:dist[tgt],path,steps};
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// BELLMAN-FORD GENERATOR
+// Fully supports negative weights; detects negative cycles
+// ═══════════════════════════════════════════════════════════════
+function* bellmanFordGenerator(src,tgt){
+  const dist={},prev={};
+  CITIES.forEach(c=>dist[c.id]=Infinity);
+  dist[src]=0;
+  if(distEls[src]){distEls[src].textContent='0';distEls[src].classList.add('updated');}
+  const V=CITIES.length;let steps=0,relax=0;
+  updateStepCounter(0,0,V,EDGES.length);
+  log('[BF] Initialized — source dist=0','header');
+  log(`[BF] Will run up to ${V-1} iterations over ${EDGES.length} edges`,'info');
+  yield{type:'init'};
+
+  for(let i=0;i<V-1;i++){
+    let changed=false;steps++;
+    log(`[BF] ── Iteration ${i+1}/${V-1} ──`,'step');
+    updateStepCounter(steps,relax,V,EDGES.length);
+    yield{type:'iter',iter:i+1};
+
+    for(const [a,b,w] of EDGES){
+      const u=a, v=b;
+      if(dist[u]===Infinity)continue;
+      const alt=dist[u]+w;
+      if(alt<dist[v]){
+        dist[v]=alt;prev[v]=u;changed=true;relax++;
+        if(distEls[v]){distEls[v].textContent=alt;distEls[v].className.baseVal='node-dist updated';}
+        if(nodeEls[v]&&v!==src&&v!==tgt){
+          nodeEls[v].className.baseVal=`node-circle${currentMode==='editor'?' editor-node-circle':''} visited`;
+        }
+        const ek=`${u}-${v}`;if(edgeEls[ek])edgeEls[ek].classList.add('visited');
+        log(`[BF] Relax ${u}→${v}: ${alt}`,'update');
+        updateStepCounter(steps,relax,V,EDGES.length);
+        yield{type:'relax',from:u,to:v,dist:alt};
+      }
+    }
+
+    if(!changed){log(`[BF] Early stop at iteration ${i+1}`,'done');break;}
+  }
+
+  // Negative cycle detection
+  let negCycle=false;
+  for(const [a,b,w] of EDGES){
+    if(dist[a]!==Infinity&&dist[a]+w<dist[b]){
+      negCycle=true;
+      log('[BF] ⚠ NEGATIVE-WEIGHT CYCLE DETECTED!','error');
+      break;
+    }
+  }
+
+  // Path reconstruction
+  const path=[];
+  let cur=tgt;
+  const seen=new Set();
+  while(cur!==undefined&&cur!==null&&!seen.has(cur)){
+    seen.add(cur);
+    path.unshift(cur);
+    cur=prev[cur];
+  }
+
+  if(negCycle){
+    log('[BF] Result may be incorrect due to negative cycle.','error');
+    yield{type:'done',dist:dist[tgt],path:[],steps};
+  } else if(dist[tgt]===Infinity||path.length===0||path[0]!==src){
+    log('[BF] NO PATH FOUND','error');
+    yield{type:'done',dist:Infinity,path:[],steps};
+  } else {
+    log(`[BF] PATH: ${path.join(' → ')}`,'path');
+    log(`[BF] Distance: ${dist[tgt]} | Relaxations: ${relax}`,'done');
+    for(let i=0;i<path.length-1;i++){
+      const ek=`${path[i]}-${path[i+1]}`;
+      if(edgeEls[ek]){edgeEls[ek].className.baseVal='edge-line path-b';edgeEls[ek].setAttribute('marker-end','url(#arrow-path-b)');}
+      if(path[i]!==src&&path[i]!==tgt&&nodeEls[path[i]])
+        nodeEls[path[i]].className.baseVal=`node-circle${currentMode==='editor'?' editor-node-circle':''} in-path-b`;
+    }
+    yield{type:'done',dist:dist[tgt],path,steps};
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STEP CONTROLS
+// ═══════════════════════════════════════════════════════════════
+function initStepGen(){
+  if(!sourceCity||!targetCity||CITIES.length<2)return false;
+  resetVisuals();
+  if(selectedAlgo==='dijkstra'||selectedAlgo==='both')stepGen=dijkstraGenerator(sourceCity,targetCity);
+  else stepGen=bellmanFordGenerator(sourceCity,targetCity);
+  return true;
+}
+
+async function doStep(){
+  if(!stepGen){if(!initStepGen())return;}
+  const result=stepGen.next();
+  if(result.done||(result.value&&result.value.type==='done')){
+    const v=result.value||result;
+    if(v&&v.dist!==undefined){finishAlgoResults(v.dist,v.path,v.steps,selectedAlgo==='bellman'?'b':'d');}
+    stepGen=null;
+    document.getElementById('stepBtn').disabled=true;
+    return;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// AUTO RUN
+// ═══════════════════════════════════════════════════════════════
+async function runAlgorithm(){
+  if(isRunning)return;
+  if(!sourceCity||!targetCity||CITIES.length<2){log('// Select source & destination first.','error');return;}
+  isRunning=true;stepGen=null;
+  document.getElementById('runBtn').disabled=true;
+  document.getElementById('stepBtn').disabled=true;
+  clearLog();
+  log(`// MODE: ${selectedAlgo.toUpperCase()}`,'info');
+  resetVisuals();
+  try{
+    if(selectedAlgo==='dijkstra'||selectedAlgo==='both'){
+      const gen=dijkstraGenerator(sourceCity,targetCity);
+      let res;
+      while(!(res=gen.next()).done){
+        await sleep(getDelay());
+        if(!isRunning)break;
+        if(res.value?.type==='done'){finishAlgoResults(res.value.dist,res.value.path,res.value.steps,'d');break;}
+      }
+      if(res.done&&res.value?.type==='done')finishAlgoResults(res.value.dist,res.value.path,res.value.steps,'d');
+    }
+
+    if(selectedAlgo==='both'){
+      log('','info');log('// ─── Now running Bellman-Ford ───','info');
+      await sleep(getDelay()*2);
+      CITIES.forEach(c=>{if(!distEls[c.id])return;distEls[c.id].textContent='∞';distEls[c.id].className.baseVal='node-dist';});
+    }
+
+    if(selectedAlgo==='bellman'||selectedAlgo==='both'){
+      const gen=bellmanFordGenerator(sourceCity,targetCity);
+      let res;
+      while(!(res=gen.next()).done){
+        await sleep(getDelay()*0.6);
+        if(!isRunning)break;
+        if(res.value?.type==='done'){finishAlgoResults(res.value.dist,res.value.path,res.value.steps,'b');break;}
+      }
+      if(res.done&&res.value?.type==='done')finishAlgoResults(res.value.dist,res.value.path,res.value.steps,'b');
+    }
+  }catch(err){log(`// ERROR: ${err.message}`,'error');}
+  isRunning=false;
+  document.getElementById('runBtn').disabled=false;
+  document.getElementById('stepBtn').disabled=false;
+  log('// ✓ Pathfinding complete.','done');
+  setStatus(`✓ Done — visualization complete`);
+}
+
+function finishAlgoResults(dist,path,steps,cc){
+  const isD=cc==='d';
+  const distEl=isD?'distD':'distB';const stepsEl=isD?'stepsD':'stepsB';
+  const cmpDistEl=isD?'cmpDistD':'cmpDistB';const cmpStepsEl=isD?'cmpStepsD':'cmpStepsB';
+  document.getElementById(distEl).textContent=dist===Infinity?'N/A':dist;
+  document.getElementById(stepsEl).textContent=steps;
+  document.getElementById(cmpDistEl).textContent=dist===Infinity?'N/A':dist;
+  document.getElementById(cmpStepsEl).textContent=steps+(isD?' nodes':' iters');
+  renderPath(path,dist,isD?'pathNodesD':'pathNodesB',cc);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER PATH CHIPS
+// ═══════════════════════════════════════════════════════════════
+function renderPath(path,dist,containerId,cls){
+  const el=document.getElementById(containerId);
+  if(!path||!path.length){el.innerHTML='<span style="color:var(--red);font-size:0.65rem">NO PATH</span>';return;}
+  const getLabel=id=>{
+    const c=CITIES.find(x=>x.id===id);if(!c)return id;
+    const sa=c.state?abbrevState(c.state):'';
+    return sa?`${c.name},${sa}`:c.name;
+  };
+  let html='';
+  path.forEach((node,i)=>{
+    html+=`<span class="path-node ${cls}">${getLabel(node)}</span>`;
+    if(i<path.length-1)html+='<span class="path-arrow">→</span>';
+  });
+  html+=`<span class="path-node ${cls}" style="margin-left:4px">${dist}</span>`;
+  el.innerHTML=html;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════
+function resetVisuals(){
+  document.querySelectorAll('.edge-line').forEach(l=>{
+    l.className.baseVal='edge-line';
+    l.setAttribute('marker-end','url(#arrow-default)');
+  });
+  CITIES.forEach(c=>{
+    if(!distEls[c.id])return;
+    distEls[c.id].textContent='∞';distEls[c.id].className.baseVal='node-dist';
+    if(nodeEls[c.id]){
+      nodeEls[c.id].className.baseVal=`node-circle${currentMode==='editor'?' editor-node-circle':''}`;
+    }
+  });
+  updateNodeStyles();clearQueue();updateStepCounter(undefined,0,CITIES.length,EDGES.length);
+}
+
+function resetAll(){
+  isRunning=false;stepGen=null;
+  resetVisuals();
+  ['distD','distB','stepsD','stepsB','cmpDistD','cmpDistB','cmpStepsD','cmpStepsB'].forEach(id=>document.getElementById(id).textContent='---');
+  document.getElementById('realDist').textContent='---';document.getElementById('realTime').textContent='---';
+  document.getElementById('pathNodesD').innerHTML=`<span style="color:var(--dim);font-size:0.65rem;font-family:'Share Tech Mono',monospace">---</span>`;
+  document.getElementById('pathNodesB').innerHTML=`<span style="color:var(--dim);font-size:0.65rem;font-family:'Share Tech Mono',monospace">---</span>`;
+  document.getElementById('runBtn').disabled=true;document.getElementById('stepBtn').disabled=true;
+  setStatus('Reset — ready.');
+  clearLog();log('// Visualization reset.','info');
+
+  if(currentMode!=='editor'){
+    CITIES=[];EDGES=[];
+    Object.keys(adj).forEach(k=>delete adj[k]);
+    Object.keys(edgeEls).forEach(k=>delete edgeEls[k]);
+    Object.keys(nodeEls).forEach(k=>delete nodeEls[k]);
+    Object.keys(distEls).forEach(k=>delete distEls[k]);
+    document.getElementById('edges-layer').innerHTML='';
+    document.getElementById('nodes-layer').innerHTML='';
+    document.getElementById('nodeCount').textContent='V=0';
+    document.getElementById('edgeCount').textContent='E=0';
+  } else {
+    if(CITIES.length>0){
+      document.getElementById('runBtn').disabled=false;
+      document.getElementById('stepBtn').disabled=false;
+    }
+  }
+}
+
+const logEl=document.getElementById('logContainer');
+function log(msg,type='step'){const d=document.createElement('div');d.className=`log-entry ${type}`;d.textContent=msg;logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight;}
+function clearLog(){logEl.innerHTML='';}
+function setStatus(msg){document.getElementById('statusText').textContent=msg;}
+function showFetchStatus(msg,type){const el=document.getElementById('fetchStatus');el.textContent=msg;el.className=`fetch-status${type?' '+type:''}`;}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function getDelay(){return{1:900,2:500,3:280,4:120,5:40}[animSpeed]||280;}
+function updateSpeed(v){animSpeed=parseInt(v);document.getElementById('speedVal').textContent=v+'x';}
+
+function setAlgo(algo){
+  selectedAlgo=algo;stepGen=null;
+  document.getElementById('btn-dijkstra').className='algo-btn'+(algo==='dijkstra'?' active-d':'');
+  document.getElementById('btn-bellman').className='algo-btn'+(algo==='bellman'?' active-b':'');
+  document.getElementById('btn-both').className='algo-btn span2'+(algo==='both'?' active-both':'');
+}
+</script>
+</body>
+</html>
